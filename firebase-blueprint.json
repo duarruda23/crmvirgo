@@ -1,0 +1,177 @@
+{
+  "entities": {
+    "profiles": {
+      "title": "User Profiles",
+      "description": "Stores user information and roles.",
+      "type": "object",
+      "properties": {
+        "full_name": { "type": "string" },
+        "email": { "type": "string" },
+        "avatar_url": { "type": "string" },
+        "role": { "type": "string", "enum": ["admin", "leader", "collaborator"] },
+        "team_id": { "type": "string" },
+        "is_active": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["full_name", "email", "role"]
+    },
+    "teams": {
+      "title": "Teams",
+      "description": "Organizational units like Design, Traffic, etc.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "leader_id": { "type": "string" },
+        "color": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name"]
+    },
+    "leads": {
+      "title": "CRM Leads",
+      "description": "Potential clients in the sales pipeline.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "email": { "type": "string" },
+        "phone": { "type": "string" },
+        "company_name": { "type": "string" },
+        "trade_name": { "type": "string" },
+        "cnpj": { "type": "string" },
+        "business_email": { "type": "string" },
+        "address": { "type": "string" },
+        "niche": { "type": "string" },
+        "product_interest": { "type": "string" },
+        "price_range": { "type": "string" },
+        "objections": { "type": "string" },
+        "source": { "type": "string", "enum": ["instagram", "google", "indicacao", "site", "whatsapp", "outro"] },
+        "temperature": { "type": "string", "enum": ["hot", "warm", "cold"] },
+        "estimated_value": { "type": "number" },
+        "pipeline_stage": { "type": "string" },
+        "assigned_to": { "type": "string" },
+        "team_id": { "type": "string" },
+        "loss_reason": { "type": "string" },
+        "notes": { "type": "string" },
+        "history": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "date": { "type": "string", "format": "date-time" },
+              "action": { "type": "string" },
+              "user_id": { "type": "string" },
+              "user_name": { "type": "string" }
+            }
+          }
+        },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "pipeline_stage"]
+    },
+    "clients": {
+      "title": "Active Clients",
+      "description": "Clients with active contracts.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "company": { "type": "string" },
+        "email": { "type": "string" },
+        "monthly_value": { "type": "number" },
+        "status": { "type": "string", "enum": ["active", "paused", "churn"] },
+        "health": { "type": "string", "enum": ["good", "attention", "critical"] },
+        "contract_url": { "type": "string" },
+        "products_closed": { "type": "array", "items": { "type": "string" } },
+        "team_id": { "type": "string" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "status"]
+    },
+    "projects": {
+      "title": "Projects",
+      "description": "Projects linked to clients.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "client_id": { "type": "string" },
+        "team_id": { "type": "string" },
+        "status": { "type": "string", "enum": ["not_started", "in_progress", "paused", "completed"] },
+        "priority": { "type": "string", "enum": ["urgent", "high", "medium", "low"] },
+        "progress": { "type": "number" },
+        "due_date": { "type": "string", "format": "date" },
+        "checkpoints": {
+          "type": "object",
+          "properties": {
+            "campaigns_done": { "type": "boolean" },
+            "video_recorded": { "type": "boolean" },
+            "video_edited": { "type": "boolean" },
+            "video_posted": { "type": "boolean" },
+            "traffic_uploaded": { "type": "boolean" },
+            "sales_done": { "type": "boolean" }
+          }
+        }
+      },
+      "required": ["name", "client_id"]
+    },
+    "tasks": {
+      "title": "Tasks",
+      "description": "Individual tasks within projects.",
+      "type": "object",
+      "properties": {
+        "project_id": { "type": "string" },
+        "title": { "type": "string" },
+        "status": { "type": "string", "enum": ["backlog", "todo", "in_progress", "review", "done"] },
+        "assigned_to": { "type": "string" },
+        "due_date": { "type": "string", "format": "date" }
+      },
+      "required": ["title", "project_id"]
+    },
+    "deliveries": {
+      "title": "Deliveries",
+      "description": "Client deliverables and approval workflow.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "client_id": { "type": "string" },
+        "status": { "type": "string", "enum": ["scheduled", "in_production", "internal_review", "client_approval", "approved", "delivered"] },
+        "due_date": { "type": "string", "format": "date" }
+      },
+      "required": ["title", "client_id"]
+    },
+    "crm_stages": {
+      "title": "CRM Stages",
+      "description": "Customizable stages for the CRM pipeline.",
+      "type": "object",
+      "properties": {
+        "title": { "type": "string" },
+        "color": { "type": "string" },
+        "order": { "type": "number" },
+        "is_won_stage": { "type": "boolean" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["title", "order"]
+    },
+    "products": {
+      "title": "Products",
+      "description": "Registered products and services.",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "description": { "type": "string" },
+        "price": { "type": "number" },
+        "created_at": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name"]
+    }
+  },
+  "firestore": {
+    "/profiles/{userId}": { "schema": "profiles", "description": "User profile data" },
+    "/teams/{teamId}": { "schema": "teams", "description": "Team definitions" },
+    "/leads/{leadId}": { "schema": "leads", "description": "Sales leads" },
+    "/clients/{clientId}": { "schema": "clients", "description": "Active clients" },
+    "/projects/{projectId}": { "schema": "projects", "description": "Client projects" },
+    "/projects/{projectId}/tasks/{taskId}": { "schema": "tasks", "description": "Project tasks" },
+    "/deliveries/{deliveryId}": { "schema": "deliveries", "description": "Deliverables" },
+    "/crm_stages/{stageId}": { "schema": "crm_stages", "description": "CRM pipeline stages" },
+    "/products/{productId}": { "schema": "products", "description": "Product catalog" }
+  }
+}

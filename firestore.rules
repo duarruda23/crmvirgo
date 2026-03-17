@@ -1,0 +1,136 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    
+    // ===============================================================
+    // Assumed Data Model
+    // ===============================================================
+    // profiles: { full_name: string, role: string, team_id: string, ... }
+    // teams: { name: string, leader_id: string, ... }
+    // leads: { name: string, pipeline_stage: string, assigned_to: string, team_id: string, ... }
+    // clients: { name: string, status: string, team_id: string, ... }
+    // projects: { name: string, client_id: string, team_id: string, ... }
+    // tasks: { title: string, project_id: string, assigned_to: string, ... }
+    // deliveries: { title: string, client_id: string, status: string, ... }
+    // crm_stages: { title: string, color: string, order: number, is_won_stage: bool, ... }
+    // products: { name: string, description: string, price: number, ... }
+    
+    // ===============================================================
+    // Helper Functions
+    // ===============================================================
+    
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+    
+    function getProfile() {
+      return get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data;
+    }
+    
+    function isAdmin() {
+      return isAuthenticated() && (
+        (request.auth.token.email == "arrudaeduardo53@gmail.com") ||
+        (exists(/databases/$(database)/documents/profiles/$(request.auth.uid)) && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'admin')
+      );
+    }
+    
+    function isLeader() {
+      return isAuthenticated() && exists(/databases/$(database)/documents/profiles/$(request.auth.uid)) && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'leader';
+    }
+    
+    function isCollaborator() {
+      return isAuthenticated() && exists(/databases/$(database)/documents/profiles/$(request.auth.uid)) && get(/databases/$(database)/documents/profiles/$(request.auth.uid)).data.role == 'collaborator';
+    }
+
+    function isSameTeam(teamId) {
+      return isAuthenticated() && getProfile().team_id == teamId;
+    }
+
+    // ===============================================================
+    // Rules
+    // ===============================================================
+
+    function isValidLead(data) {
+      return data.keys().hasAll(['name', 'pipeline_stage']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.pipeline_stage is string &&
+             (!('email' in data) || data.email == "" || data.email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\.[a-zA-Z]{2,}$")) &&
+             (!('estimated_value' in data) || data.estimated_value is number);
+    }
+
+    function isValidProduct(data) {
+      return data.keys().hasAll(['name']) &&
+             data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             (!('description' in data) || (data.description is string && data.description.size() < 1000)) &&
+             (!('price' in data) || data.price is number);
+    }
+
+    match /profiles/{userId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || (isAuthenticated() && request.auth.uid == userId && !request.resource.data.diff(resource.data).affectedKeys().hasAny(['role', 'team_id']));
+    }
+
+    match /teams/{teamId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /leads/{leadId} {
+      allow read: if isAdmin() || isLeader() || (isCollaborator() && resource.data.assigned_to == request.auth.uid);
+      allow create: if isAuthenticated() && isValidLead(request.resource.data);
+      allow update: if (isAdmin() || isLeader() || (isCollaborator() && resource.data.assigned_to == request.auth.uid)) && isValidLead(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /clients/{clientId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() || isLeader();
+    }
+
+    match /projects/{projectId} {
+      allow read: if isAdmin() || (isAuthenticated() && (
+        ('responsible_ids' in resource.data && request.auth.uid in resource.data.responsible_ids) ||
+        // Fallback for old projects without responsible_ids
+        (!('responsible_ids' in resource.data) && isLeader())
+      ));
+      allow write: if isAdmin() || isLeader();
+      
+      match /tasks/{taskId} {
+        allow read: if isAdmin() || (isAuthenticated() && (
+          get(/databases/$(database)/documents/projects/$(projectId)).data.responsible_ids.hasAny([request.auth.uid])
+        ));
+        allow write: if isAdmin() || isLeader() || (isCollaborator() && (resource == null || resource.data.assigned_to == request.auth.uid));
+      }
+    }
+
+    match /deliveries/{deliveryId} {
+      allow read: if isAdmin() || (isAuthenticated() && (
+        !('team_id' in resource.data) || resource.data.team_id == getProfile().team_id
+      ));
+      allow create: if isAdmin() || isLeader();
+      allow update: if isAdmin() || isLeader() || (isCollaborator() && resource.data.assigned_to == request.auth.uid);
+      allow delete: if isAdmin();
+    }
+
+    match /crm_stages/{stageId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /products/{productId} {
+      allow get, list: if isAuthenticated();
+      allow create, update: if (isAdmin() || isLeader()) && isValidProduct(request.resource.data);
+      allow delete: if isAdmin() || isLeader();
+    }
+
+    match /settings/{settingId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /invitations/{inviteId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+  }
+}
